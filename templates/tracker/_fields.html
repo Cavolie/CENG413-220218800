@@ -1,0 +1,14 @@
+{% if form.non_field_errors %}<div class="error-box" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+{% for field in form %}
+<div class="field{% if field.errors %} invalid{% endif %}">
+  {% if field.widget_type == 'checkbox' %}<label class="check-line">{{ field }} <span>{{ field.label }}</span></label>
+  {% elif field.widget_type == 'checkboxselectmultiple' %}<fieldset><legend>{{ field.label }}</legend>
+    {% if field.field.queryset %}<div class="check-list">{{ field }}</div>{% else %}<p class="muted">Create a requirement to add it to this sprint.</p>{% endif %}</fieldset>
+  {% else %}
+    <div class="field-label">{{ field.label_tag }}{% if not field.field.required %} <span class="muted">(optional)</span>{% endif %}</div>
+    {{ field }}
+  {% endif %}
+  {% if field.help_text %}<div class="help" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
+  {% if field.errors %}<div class="field-error">{{ field.errors }}</div>{% endif %}
+</div>
+{% endfor %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Run test · {{ case.title }}{% endblock %}
+{% block content %}
+  <div class="form-wrap wide">
+    <a class="back" href="{% url 'case' project.pk case.pk %}">Back to test case</a>
+    <h1>{{ case.title }}</h1>
+    {% if case.preconditions %}<p><strong>Before the test</strong> · {{ case.preconditions }}</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="revision" value="{{ case.revision }}">
+      <input type="hidden" name="submission" value="{{ submission }}">
+      <div class="field">
+        <label for="run-tester">Tester (optional)</label>
+        <input type="text" id="run-tester" name="tester" maxlength="150" value="{{ tester }}">
+      </div>
+      {% if error %}
+        <p class="error-box" role="alert">{{ error }} {% if stale %}<a href="">Reopen form</a>{% endif %}</p>
+      {% endif %}
+      {% for step, answer in rows %}
+        <fieldset class="run-step">
+          <legend>Step {{ step.position }}</legend>
+          <p><strong>{{ step.action }}</strong></p>
+          <p>Expected result · {{ step.expected }}</p>
+          <div class="choices">
+            <label><input type="radio" name="result-{{ step.pk }}" value="Passed" required {% if answer.0 == 'Passed' %}checked{% endif %}> Passed</label>
+            <label><input type="radio" name="result-{{ step.pk }}" value="Failed" required {% if answer.0 == 'Failed' %}checked{% endif %}> Failed</label>
+          </div>
+          <label class="observation">Observation (optional)
+            <input name="note-{{ step.pk }}" maxlength="500" value="{{ answer.1 }}">
+          </label>
+        </fieldset>
+      {% endfor %}
+      <div class="form-actions">
+        <button class="button primary" {% if stale %}disabled{% endif %}>Record run</button>
+        <a href="{% url 'case' project.pk case.pk %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

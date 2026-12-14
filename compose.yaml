@@ -1,0 +1,32 @@
+name: ceng413-tracker
+services:
+  db:
+    image: postgres:16.16-bookworm
+    environment:
+      POSTGRES_DB: tracker
+      POSTGRES_USER: tracker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run python scripts/local_env.py}
+    volumes:
+      - records:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "tracker", "-d", "tracker"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8081}:8080"
+    environment:
+      PORT: 8080
+      DATABASE_URL: postgresql://tracker:${POSTGRES_PASSWORD}@db:5432/tracker
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Run python scripts/local_env.py}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-127.0.0.1,localhost}
+      HTTPS_ONLY: ${HTTPS_ONLY:-0}
+    cpus: 0.30
+    mem_limit: 350m
+volumes:
+  records:

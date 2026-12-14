@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Requirements · {{ project.name }}{% endblock %}
+{% block content %}
+  {% include "tracker/_header.html" %}
+  <section class="section">
+    <div class="section-head">
+      <h2>Epics</h2>
+      {% if editable %}<a class="button small" href="{% url 'epic_new' project.pk %}">+ New epic</a>{% endif %}
+    </div>
+    <div class="epic-list">
+      {% for epic in epics %}
+        <div class="epic-item">
+          <div>
+            <strong>{{ epic.title }}</strong>
+            <span class="priority {{ epic.priority|lower }}">{{ epic.priority }}</span>
+            {% if epic.description %}<p>{{ epic.description }}</p>{% endif %}
+          </div>
+          {% if editable %}
+            <div class="actions">
+              <a href="{% url 'epic_edit' project.pk epic.pk %}" aria-label="Edit {{ epic.title }}">Edit</a>
+              <a class="button small danger" href="{% url 'epic_delete' project.pk epic.pk %}{% querystring origin='list' fragment=None %}" aria-label="Delete epic {{ epic.title }}">Delete</a>
+            </div>
+          {% endif %}
+        </div>
+      {% empty %}
+        <p class="muted">No epics yet.</p>
+      {% endfor %}
+    </div>
+  </section>
+  <section>
+    <div class="section-head">
+      <h2>Requirements</h2>
+      {% if editable and epics %}
+        <a class="button primary" href="{% url 'requirement_new' project.pk %}">+ Add requirement</a>
+      {% endif %}
+    </div>
+    {% if epics %}
+      <form class="filters" method="get">
+        <input aria-label="Search by title" type="search" name="q" value="{{ search }}" placeholder="Search by title">
+        <select name="epic" aria-label="Filter by epic">
+          <option value="">All epics</option>
+          {% for e in epics %}
+            <option value="{{ e.pk }}" {% if e.pk|stringformat:"s" == epic_filter %}selected{% endif %}>{{ e.title }}</option>
+          {% endfor %}
+        </select>
+        <select name="status" aria-label="Filter by result">
+          <option value="">All statuses</option>
+          {% for s in statuses %}
+            <option {% if s == status_filter %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+        <button class="button">Filter</button>
+        {% if search or epic_filter or status_filter %}<a href="{% url 'backlog' project.pk %}">Clear</a>{% endif %}
+      </form>
+      <div id="backlog-live" class="rows" data-live aria-live="polite" data-source="{% querystring fragment='1' %}">
+        {% include "tracker/_backlog_rows.html" %}
+      </div>
+    {% else %}
+      <p class="muted">Each requirement belongs to an epic.</p>
+    {% endif %}
+  </section>
+{% endblock %}

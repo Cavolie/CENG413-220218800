@@ -1,0 +1,10 @@
+{% with sprints=req.sprints.all %}
+  {% if sprints %}
+    <div class="actions sprint-links">
+      <strong>Sprint board{{ sprints|length|pluralize }}</strong>
+      {% for sprint in sprints %}
+        <a href="{% url 'board' project.pk %}?sprint={{ sprint.pk }}">{{ sprint.name }}</a>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}

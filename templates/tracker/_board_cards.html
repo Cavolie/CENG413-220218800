@@ -1,0 +1,24 @@
+<div class="coverage">
+  <span>{{ verified }} of {{ total }} requirements verified</span>
+  {% if total %}<progress value="{{ verified }}" max="{{ total }}" aria-label="Requirements verified">{{ percent }}%</progress>{% endif %}
+</div>
+<div class="board-grid">
+  {% for state, rows in groups.items %}
+    <section class="lane {{ state|slugify }}" aria-label="{{ state }}">
+      <h3>{{ state }} <span class="count">({{ rows|length }})</span></h3>
+      {% if rows %}
+        <ul>
+          {% for req in rows %}
+            <li>
+              <a href="{% url 'requirement' project.pk req.pk %}">{{ req.title }}</a>
+              <small>{{ req.epic.title }} · {{ req.priority }} priority</small>
+              <small>{% include "tracker/_test_count.html" %}</small>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No requirements</p>
+      {% endif %}
+    </section>
+  {% endfor %}
+</div>

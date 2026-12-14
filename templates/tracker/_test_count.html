@@ -1,0 +1,1 @@
+{% with total=req.cases.all|length %}{% if total %}{{ req.passed_count }} of {{ total }} test{{ total|pluralize }} passed{% else %}No linked tests{% endif %}{% endwith %}

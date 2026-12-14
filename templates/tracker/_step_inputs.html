@@ -1,0 +1,8 @@
+<div class="step-editor">
+  <div class="step-head"><strong data-number>Step {{ number }}</strong><div class="step-tools">
+    <button type="button" data-move="up" aria-label="Move step up">↑</button>
+    <button type="button" data-move="down" aria-label="Move step down">↓</button>
+    <button type="button" data-remove>Remove</button>
+  </div></div>
+  <div class="step-inputs">{% include "tracker/_fields.html" with form=step %}</div>
+</div>

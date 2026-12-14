@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Read-only project{% endblock %}
+{% block content %}
+  <h1>Read-only project</h1>
+  <p>This project cannot be edited from this page.</p>
+  <a href="{% url 'projects' %}">Back to projects</a>
+{% endblock %}

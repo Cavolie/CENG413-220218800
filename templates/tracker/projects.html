@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Requirements, Sprints and Tests{% endblock %}
+{% block content %}
+  <div class="section-head">
+    <h1>Requirements, Sprints and Tests</h1>
+    <a class="button primary" href="{% url 'project_new' %}">New project</a>
+  </div>
+  <nav class="tabs" aria-label="Project state">
+    <a href="{% url 'projects' %}" {% if not archived %}aria-current="page"{% endif %}>Active</a>
+    <a href="?view=archived" {% if archived %}aria-current="page"{% endif %}>Archived</a>
+  </nav>
+  {% if rows %}
+    <div class="table-wrap">
+      <table class="projects-table" aria-label="{% if archived %}Archived{% else %}Active{% endif %} projects">
+        <thead>
+          <tr>
+            <th scope="col">Project</th>
+            <th scope="col" class="number">Requirements</th>
+            <th scope="col" class="number">Sprints</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item, can_delete in rows %}
+            <tr>
+              <th scope="row">
+                <a href="{% url 'board' item.pk %}">{{ item.name }}</a>
+                <small>#{{ item.pk }} · {{ item.created_at|date:"d M Y" }}</small>
+              </th>
+              <td class="number">{{ item.req_count }}<span class="mobile-label"> requirement{{ item.req_count|pluralize }}</span></td>
+              <td class="number">{{ item.sprint_count }}<span class="mobile-label"> sprint{{ item.sprint_count|pluralize }}</span></td>
+              <td>
+                {% if can_delete %}
+                  <a class="button danger small" href="{% url 'project_delete' item.pk %}"
+                     aria-label="Delete {{ item.name }}">Delete</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="project-empty">
+      <svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+        <path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>
+        <path d="M3 10h18"/>
+      </svg>
+      <p>No {% if archived %}archived{% else %}active{% endif %} projects.</p>
+    </div>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,50 @@
+<div class="crumb">
+  <a href="{% url 'backlog' project.pk %}">Requirements</a>
+  <span>/</span><span>{{ req.epic.title }}</span>
+</div>
+<div class="section-head">
+  <div>
+    <p class="overline">REQ-{{ req.pk|stringformat:"03d" }}</p>
+    <h2>{{ req.title }}</h2>
+  </div>
+  {% if editable %}
+    <div class="actions">
+      <a class="button" href="{% url 'requirement_edit' project.pk req.pk %}">Edit requirement</a>
+      <a class="button danger" href="{% url 'requirement_delete' project.pk req.pk %}?origin=detail">Delete requirement</a>
+    </div>
+  {% endif %}
+</div>
+<div class="detail-tags">
+  {% include "tracker/_status.html" with value=req.status %}
+  <span class="priority {{ req.priority|lower }}">{{ req.priority }} priority</span>
+  <span class="muted">{% include "tracker/_test_count.html" %}</span>
+</div>
+{% if req.description %}<p class="body-copy">{{ req.description|linebreaksbr }}</p>{% endif %}
+<div class="note">
+  <h3>Acceptance criteria</h3>
+  <p>{{ req.acceptance|linebreaksbr }}</p>
+</div>
+<section class="section">
+  <div class="section-head">
+    <h2>Linked test cases</h2>
+    {% if editable %}
+      <a class="button primary" href="{% url 'case_new' project.pk req.pk %}">+ Add test case</a>
+    {% endif %}
+  </div>
+  <div class="rows">
+    {% for case in req.cases.all %}
+      <div class="record-line">
+        <a class="record" href="{% url 'case' project.pk case.pk %}">
+          <div><span class="code">TC-{{ case.pk|stringformat:"03d" }}</span><strong>{{ case.title }}</strong></div>
+          {% include "tracker/_status.html" with value=case.current_result %}
+        </a>
+        {% if editable %}
+          <a class="button small danger" href="{% url 'case_delete' project.pk case.pk %}" aria-label="Delete test case {{ case.title }}">Delete</a>
+        {% endif %}
+      </div>
+    {% empty %}
+      <p class="empty">No tests are linked to this requirement yet.</p>
+    {% endfor %}
+  </div>
+</section>
+{% include "tracker/_sprint_links.html" %}

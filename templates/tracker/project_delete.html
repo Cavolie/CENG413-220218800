@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ project.name }}{% endblock %}
+{% block content %}
+  <div class="form-wrap">
+    <p class="muted">Project #{{ project.pk }} · {% if project.archived %}Archived{% else %}Active{% endif %}</p>
+    <h1>Delete {{ project.name }}?</h1>
+    <p>Deleting this project permanently removes all of its records. This action cannot be undone.</p>
+    <dl class="delete-counts">
+      <div><dt>Epics</dt><dd>{{ project.epics.count }}</dd></div>
+      <div><dt>Requirements</dt><dd>{{ requirements }}</dd></div>
+      <div><dt>Test cases</dt><dd>{{ cases }}</dd></div>
+      <div><dt>Test runs</dt><dd>{{ runs }}</dd></div>
+      <div><dt>Sprints</dt><dd>{{ project.sprints.count }}</dd></div>
+    </dl>
+    <form method="post" class="form-actions">
+      {% csrf_token %}
+      <a class="button" href="{{ cancel }}">Cancel</a>
+      <button type="submit" name="confirm" value="delete" class="danger">Delete project</button>
+    </form>
+  </div>
+{% endblock %}

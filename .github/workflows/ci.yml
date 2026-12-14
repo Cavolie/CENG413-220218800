@@ -1,0 +1,51 @@
+name: Course checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16.16-bookworm
+        env:
+          POSTGRES_DB: tracker_ci
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - "127.0.0.1:5432:5432"
+        options: --health-cmd pg_isready --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres@127.0.0.1:5432/tracker_ci
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Prepare the test environment
+        run: |
+          python -m pip install -r requirements.txt
+          python -c "import secrets; print('DJANGO_SECRET_KEY=' + secrets.token_urlsafe(48))" >> "$GITHUB_ENV"
+      - name: Check schema and test PostgreSQL workflows
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+          python manage.py test
+      - name: Check source and dependency advisories
+        run: |
+          python -m venv "$RUNNER_TEMP/security"
+          "$RUNNER_TEMP/security/bin/pip" install "bandit==1.9.4" "pip-audit==2.10.1"
+          "$RUNNER_TEMP/security/bin/bandit" -q -r manage.py config tracker scripts -ll
+          "$RUNNER_TEMP/security/bin/pip-audit" -r requirements.txt
+      - name: Build and restart the non-root container
+        run: |
+          docker build -t tracker:ci .
+          docker run -d --name tracker --network host --cpus=0.30 --memory=350m -e DATABASE_URL -e DJANGO_SECRET_KEY tracker:ci
+          trap 'docker logs tracker | tail -70' ERR
+          curl --fail --retry 25 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/readyz
+          test "$(docker exec tracker id -u)" = 10001
+          python scripts/restart_check.py record
+          docker restart tracker
+          curl --fail --retry 25 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/readyz
+          python scripts/restart_check.py verify

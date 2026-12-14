@@ -1,0 +1,16 @@
+{% for req, value in rows %}
+  <div class="record-line">
+    <a class="record" href="{% url 'requirement' project.pk req.pk %}">
+      <div>
+        <span class="code">REQ-{{ req.pk|stringformat:"03d" }}</span><strong>{{ req.title }}</strong>
+        <small>{{ req.epic.title }} · {% include "tracker/_test_count.html" %}</small>
+      </div>
+      {% include "tracker/_status.html" %}
+    </a>
+    {% if editable %}
+      <a class="button small danger" href="{% url 'requirement_delete' project.pk req.pk %}{% querystring origin='list' fragment=None %}" aria-label="Delete requirement {{ req.title }}">Delete</a>
+    {% endif %}
+  </div>
+{% empty %}
+  <p class="empty">No matching requirements.</p>
+{% endfor %}

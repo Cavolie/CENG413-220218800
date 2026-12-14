@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{% if existing %}Edit{% else %}New{% endif %} test case{% endblock %}
+{% block content %}<div class="form-wrap wide"><a class="back" href="{% url 'requirement' project.pk req.pk %}">← {{ req.title }}</a>
+<div class="form-heading"><h1>{% if existing %}Edit{% else %}New{% endif %} test case</h1></div>
+<form method="post" class="form-panel" data-steps-form>{% csrf_token %}<input type="hidden" name="revision" value="{{ case.revision }}">
+{% include "tracker/_fields.html" %}
+<h2 class="form-subhead">Execution steps</h2>{{ steps.management_form }}
+{% if steps.non_form_errors %}<div class="error-box">{{ steps.non_form_errors }}</div>{% endif %}
+<div id="steps">{% for step in steps %}{% include "tracker/_step_inputs.html" with number=forloop.counter %}{% endfor %}</div>
+<template id="step-prototype">{% include "tracker/_step_inputs.html" with step=steps.empty_form number="1" %}</template>
+<button type="button" id="add-step" class="button secondary small">+ Add step</button>
+<div class="form-actions">{% if stale %}<a class="button primary" href="">Reopen form</a>{% else %}<button class="button primary">Save test case</button>{% endif %}<a class="button secondary" href="{% url 'requirement' project.pk req.pk %}">Cancel</a></div>
+</form>
+{% if existing and editable %}
+  <div class="project-actions"><a class="button danger" href="{% url 'case_delete' project.pk case.pk %}?origin=edit">Delete test case</a></div>
+{% endif %}
+</div>{% endblock %}

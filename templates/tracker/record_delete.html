@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ label }} · {{ project.name }}{% endblock %}
+{% block content %}
+  <div class="form-wrap">
+    <p class="muted">{{ project.name }} · {{ label|capfirst }} #{{ item.pk }}</p>
+    <h1>Delete {{ name }}?</h1>
+    {% if changed %}
+      <p class="notice" role="alert">The record or its links changed. Nothing was deleted. Review the updated details before confirming.</p>
+    {% endif %}
+    <p>{{ note }}</p>
+    <dl class="delete-counts">
+      {% for title, total in counts.items %}
+        <div><dt>{{ title }}</dt><dd>{{ total }}</dd></div>
+      {% endfor %}
+    </dl>
+    <p>This action cannot be undone.</p>
+    <form method="post" class="form-actions">
+      {% csrf_token %}
+      <input type="hidden" name="preview" value="{{ preview }}">
+      <a class="button" href="{{ cancel }}">Cancel</a>
+      <button type="submit" name="confirm" value="delete" class="danger">Delete {{ label }}</button>
+    </form>
+  </div>
+{% endblock %}

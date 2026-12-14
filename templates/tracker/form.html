@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+  <div class="form-wrap">
+    <a class="back" href="{{ cancel }}">← {% if project %}{{ project.name }}{% else %}Projects{% endif %}</a>
+    <h1>{{ title }}</h1>
+    <form method="post" class="form-panel">
+      {% csrf_token %}
+      {% include "tracker/_fields.html" %}
+      <div class="form-actions">
+        <button class="button primary">Save</button>
+        <a class="button secondary" href="{{ cancel }}">Cancel</a>
+      </div>
+    </form>
+    {% if editable and form.instance.pk and delete_kind %}
+      <div class="project-actions">
+        {% with delete_route=delete_kind|add:"_delete" %}
+          <a class="button danger" href="{% url delete_route project.pk form.instance.pk %}?origin=edit">Delete {{ delete_kind }}</a>
+        {% endwith %}
+      </div>
+    {% endif %}
+    {% if title == 'Edit project' and can_manage %}
+      <section class="project-actions">
+        <h2>Project actions</h2>
+        <p class="muted">Archive a project to keep its history and restore it later. Deletion is permanent.</p>
+        <div class="actions">
+          <form method="post" action="{% url 'archive' project.pk %}">
+            {% csrf_token %}
+            <button name="action" value="archive">Archive project</button>
+          </form>
+          <a class="button danger" href="{% url 'project_delete' project.pk %}?origin=edit">Delete project</a>
+        </div>
+      </section>
+    {% endif %}
+  </div>
+{% endblock %}
