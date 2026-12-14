@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Requirements · {{ project.name }}{% endblock %}
 {% block content %}
-  {% include "tracker/_header.html" %}
+  {% include "tracker/_header.html" with heading="Requirements" description="Group requirements by epic and track their test results." %}
   <section class="section">
     <div class="section-head">
       <h2>Epics</h2>
       {% if editable %}<a class="button small" href="{% url 'epic_new' project.pk %}">+ New epic</a>{% endif %}
     </div>
-    <div class="epic-list">
+    <div class="epic-list panel">
       {% for epic in epics %}
         <div class="epic-item">
           <div>
@@ -23,20 +23,20 @@
           {% endif %}
         </div>
       {% empty %}
-        <p class="muted">No epics yet.</p>
+        <p class="empty">No epics yet. Create an epic to add your first requirement.</p>
       {% endfor %}
     </div>
   </section>
   <section>
     <div class="section-head">
-      <h2>Requirements</h2>
+      <h2>Requirement list</h2>
       {% if editable and epics %}
         <a class="button primary" href="{% url 'requirement_new' project.pk %}">+ Add requirement</a>
       {% endif %}
     </div>
     {% if epics %}
       <form class="filters" method="get">
-        <input aria-label="Search by title" type="search" name="q" value="{{ search }}" placeholder="Search by title">
+        <label class="search"><svg class="icon"><use href="#search"/></svg><input aria-label="Search by title" type="search" name="q" value="{{ search }}" placeholder="Search by title"></label>
         <select name="epic" aria-label="Filter by epic">
           <option value="">All epics</option>
           {% for e in epics %}
@@ -49,10 +49,10 @@
             <option {% if s == status_filter %}selected{% endif %}>{{ s }}</option>
           {% endfor %}
         </select>
-        <button class="button">Filter</button>
+        <button class="button"><svg class="icon"><use href="#filter"/></svg>Filter</button>
         {% if search or epic_filter or status_filter %}<a href="{% url 'backlog' project.pk %}">Clear</a>{% endif %}
       </form>
-      <div id="backlog-live" class="rows" data-live aria-live="polite" data-source="{% querystring fragment='1' %}">
+      <div id="backlog-live" class="rows panel" data-live aria-live="polite" data-source="{% querystring fragment='1' %}">
         {% include "tracker/_backlog_rows.html" %}
       </div>
     {% else %}

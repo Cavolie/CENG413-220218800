@@ -1,0 +1,40 @@
+{% for run in runs %}
+  <details class="run-row" id="run-{{ run.pk }}">
+    <summary>
+      <span class="run-info">
+        {% if all_runs %}
+          <strong>{{ run.case_title }}</strong>
+          <small>TC-{{ run.case_id|stringformat:"03d" }} · Run #{{ run.pk }} · Rev {{ run.revision }}</small>
+        {% else %}
+          <strong>Run #{{ run.pk }}</strong><small>Revision {{ run.revision }}</small>
+        {% endif %}
+      </span>
+      <span class="run-person">{{ run.tester }}</span>
+      <time datetime="{{ run.recorded_at|date:'c' }}">{{ run.recorded_at|date:"d M Y, H:i" }}</time>
+      {% include "tracker/_status.html" with value=run.result %}
+      <svg class="icon caret" aria-hidden="true"><use href="#down"/></svg>
+    </summary>
+    <div class="history-steps">
+      <div class="run-links">
+        {% if all_runs %}
+          <a href="{% url 'case' project.pk run.case_id %}">Open test case</a>
+          <a href="{% url 'requirement' project.pk run.case.requirement_id %}">{{ run.case.requirement.title }}</a>
+        {% else %}<strong>{{ run.case_title }}</strong>{% endif %}
+        {% if editable %}<a class="danger small" href="{% url 'run_delete' project.pk run.pk %}{% if all_runs %}{% querystring origin='history' fragment=None %}{% endif %}">Delete run #{{ run.pk }}</a>{% endif %}
+      </div>
+      {% for step in run.results.all %}
+        <div class="history-step">
+          <b class="index">{{ step.position }}</b>
+          <div>
+            <strong>{{ step.action }}</strong>
+            <small>Expected · {{ step.expected }}</small>
+            {% if step.note %}<small class="observed {{ step.result|lower }}">Observed · {{ step.note }}</small>{% endif %}
+          </div>
+          {% include "tracker/_status.html" with value=step.result %}
+        </div>
+      {% endfor %}
+    </div>
+  </details>
+{% empty %}
+  <p class="empty">{% if filtering %}No matching runs.{% elif all_runs %}No runs recorded in this project yet.{% else %}No runs recorded for this case yet.{% endif %}</p>
+{% endfor %}

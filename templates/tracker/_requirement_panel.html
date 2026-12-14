@@ -2,10 +2,10 @@
   <a href="{% url 'backlog' project.pk %}">Requirements</a>
   <span>/</span><span>{{ req.epic.title }}</span>
 </div>
-<div class="section-head">
+<div class="section-head page-title">
   <div>
     <p class="overline">REQ-{{ req.pk|stringformat:"03d" }}</p>
-    <h2>{{ req.title }}</h2>
+    <h1>{{ req.title }}</h1>
   </div>
   {% if editable %}
     <div class="actions">
@@ -21,7 +21,7 @@
 </div>
 {% if req.description %}<p class="body-copy">{{ req.description|linebreaksbr }}</p>{% endif %}
 <div class="note">
-  <h3>Acceptance criteria</h3>
+  <h3><svg class="icon"><use href="#check"/></svg>Acceptance criteria</h3>
   <p>{{ req.acceptance|linebreaksbr }}</p>
 </div>
 <section class="section">
@@ -31,7 +31,7 @@
       <a class="button primary" href="{% url 'case_new' project.pk req.pk %}">+ Add test case</a>
     {% endif %}
   </div>
-  <div class="rows">
+  <div class="rows panel">
     {% for case in req.cases.all %}
       <div class="record-line">
         <a class="record" href="{% url 'case' project.pk case.pk %}">

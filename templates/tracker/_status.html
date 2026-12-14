@@ -1,1 +1,1 @@
-<span class="status {{ value|slugify }}">{{ value }}</span>
+<span class="status {{ value|slugify }}"><svg class="icon" aria-hidden="true"><use href="{% if value == 'Verified' or value == 'Passed' %}#check{% elif value == 'Failed' %}#cross{% else %}#wait{% endif %}"/></svg>{{ value }}</span>

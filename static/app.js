@@ -44,11 +44,37 @@ if (editor) {
   numberSteps();
 }
 
+function setupBoard(root) {
+  const select = root.querySelector("[data-board-filter]");
+  const empty = root.querySelector(".no-matches");
+  if (!select || !empty) return;
+  select.parentElement.hidden = false;
+  function filterRows() {
+    let matches = 0;
+    root.querySelectorAll(".lane").forEach(section => {
+      section.hidden = !!select.value && section.getAttribute("aria-label") !== select.value;
+      if (!section.hidden) matches++;
+    });
+    empty.hidden = matches > 0;
+  }
+  select.addEventListener("change", filterRows);
+  filterRows();
+}
+
 // A saved run can change the board, a requirement and filtered search results.
 const live = document.querySelector("[data-live]");
 if (live) {
   let loading = false;
   let pending = false;
+  let previous = live.innerHTML.trim();
+  setupBoard(live);
+  const indicator = document.querySelector(".live-status");
+  function connection(ok) {
+    if (!indicator) return;
+    indicator.hidden = false;
+    indicator.classList.toggle("paused", !ok);
+    indicator.textContent = ok ? "Live updates" : "Reconnecting";
+  }
   async function refresh() {
     if (loading) {
       pending = true;
@@ -61,19 +87,37 @@ if (live) {
         window.location.replace(live.dataset.missing);
         return;
       }
-      if (!response.ok || response.redirected) return;
+      if (!response.ok || response.redirected) return connection(false);
       const next = document.createElement("template");
       next.innerHTML = (await response.text()).trim();
-      if (next.innerHTML !== live.innerHTML.trim()) {
+      connection(true);
+      // Compare snapshots from the server, ignoring details opened by the reader.
+      if (next.innerHTML !== previous) {
+        previous = next.innerHTML;
+        const openRuns = [...live.querySelectorAll(".run-row[open]")].map(row => row.id);
+        const summaryId = document.activeElement.closest(".run-row")?.id;
         const focus = live.contains(document.activeElement) ? document.activeElement.href : null;
+        const filter = live.querySelector("[data-board-filter]");
+        const restoreFilterFocus = filter && filter === document.activeElement;
         live.replaceChildren(next.content);
+        const newFilter = live.querySelector("[data-board-filter]");
+        if (newFilter && filter) newFilter.value = filter.value;
+        setupBoard(live);
+        if (restoreFilterFocus) newFilter?.focus({preventScroll:true});
+        openRuns.forEach(id => {
+          const row = document.getElementById(id);
+          if (row) row.open = true;
+        });
+        if (summaryId && !focus) {
+          document.getElementById(summaryId)?.querySelector("summary")?.focus({preventScroll:true});
+        }
         if (focus) {
           const link = Array.from(live.querySelectorAll("a")).find(item => item.href === focus);
           if (link) link.focus({preventScroll: true});
         }
       }
     } catch {
-      // Leave the last results on screen while the connection recovers.
+      connection(false);
     } finally {
       loading = false;
       if (pending) {
@@ -85,6 +129,7 @@ if (live) {
   function refreshVisible() {
     if (!document.hidden) refresh();
   }
+  refreshVisible();
   window.setInterval(refreshVisible, 3000);
   window.addEventListener("focus", refreshVisible);
   document.addEventListener("visibilitychange", refreshVisible);
@@ -95,3 +140,48 @@ if (document.querySelector("[data-message~=board-updated]") && "BroadcastChannel
   channel.postMessage("saved");
   channel.close();
 }
+
+// Mobile navigation and compact action menus.
+document.documentElement.classList.add("js");
+const menuButton = document.querySelector(".menu-toggle");
+if (menuButton) {
+  menuButton.addEventListener("click", () => {
+    const open = menuButton.closest(".masthead").classList.toggle("expanded");
+    menuButton.setAttribute("aria-expanded", String(open));
+  });
+}
+function closeMenus(except) {
+  document.querySelectorAll(".more[open]").forEach(menu => {
+    if (!menu.contains(except)) menu.open = false;
+  });
+}
+document.addEventListener("click", event => closeMenus(event.target));
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    document.querySelector(".more[open] summary")?.focus();
+    closeMenus(null);
+    if (menuButton?.getAttribute("aria-expanded") === "true") menuButton.click();
+  }
+});
+
+const runForm = document.querySelector("[data-run]");
+if (runForm) {
+  const steps = runForm.querySelectorAll(".run-step").length;
+  function showAnswered() {
+    const answered = runForm.querySelectorAll("input[type=radio]:checked").length;
+    runForm.querySelector(".step-count").textContent = answered + " of " + steps + " steps marked";
+  }
+  runForm.addEventListener("change", showAnswered);
+  showAnswered();
+}
+
+function showSelectedRun() {
+  if (!/^#run-\d+$/.test(location.hash)) return;
+  const row = document.getElementById(location.hash.slice(1));
+  if (row) {
+    row.open = true;
+    row.scrollIntoView({block: "nearest"});
+  }
+}
+window.addEventListener("hashchange", showSelectedRun);
+showSelectedRun();

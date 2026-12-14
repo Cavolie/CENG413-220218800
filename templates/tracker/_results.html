@@ -1,0 +1,32 @@
+<div class="panel results">
+  {% if history %}
+    <div class="history-header">
+      <span>Test case</span><span>Tester</span><span>Recorded</span><span>Result</span>
+    </div>
+    {% include "tracker/_runs.html" with runs=items all_runs=True %}
+  {% else %}
+    {% for case in items %}
+      <div class="case-line">
+        <div>
+          <a class="record-title" href="{% url 'case' project.pk case.pk %}"><span class="code">TC-{{ case.pk|stringformat:"03d" }}</span>{{ case.title }}</a>
+          <small><a href="{% url 'requirement' project.pk case.requirement_id %}">{{ case.requirement.title }}</a></small>
+        </div>
+        <span class="muted">{{ case.step_count }} step{{ case.step_count|pluralize }}</span>
+        {% include "tracker/_status.html" with value=case.current_result %}
+        {% if editable %}<a class="button small" href="{% url 'run_case' project.pk case.pk %}"><svg class="icon"><use href="#play"/></svg>Run test</a>{% endif %}
+      </div>
+    {% empty %}
+      <p class="empty">{% if filtering %}No matching test cases.{% else %}No test cases yet. Add a test to a requirement to get started.{% endif %}</p>
+    {% endfor %}
+  {% endif %}
+  <footer class="pagination">
+    <span>{{ items.paginator.count }} {% if history %}run{% else %}test case{% endif %}{{ items.paginator.count|pluralize }}</span>
+    {% if items.paginator.num_pages > 1 %}
+      <div class="actions">
+        {% if items.has_previous %}<a href="{% querystring page=items.previous_page_number fragment=None %}">Previous</a>{% endif %}
+        <span>{{ items.number }} / {{ items.paginator.num_pages }}</span>
+        {% if items.has_next %}<a href="{% querystring page=items.next_page_number fragment=None %}">Next</a>{% endif %}
+      </div>
+    {% endif %}
+  </footer>
+</div>

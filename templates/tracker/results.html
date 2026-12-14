@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{% if history %}Run history{% else %}Test cases{% endif %} · {{ project.name }}{% endblock %}
+{% block content %}
+  <div class="section-head page-title">
+    <div>
+      {% if history %}
+        <h1>Run history</h1>
+        <p class="muted">Open a run to compare expected results with recorded observations.</p>
+      {% else %}
+        <h1>Test cases</h1>
+        <p class="muted">Each test belongs to a requirement. Results reflect its latest revision.</p>
+      {% endif %}
+    </div>
+    {% if history %}
+      <a class="button" href="{% url 'cases' project.pk %}"><svg class="icon"><use href="#test"/></svg>View test cases</a>
+    {% elif editable %}
+      {% if requirements %}
+        <details class="more case-picker">
+          <summary class="button primary"><svg class="icon"><use href="#plus"/></svg>New test case</summary>
+          <div class="menu">
+            <strong>Select a requirement</strong>
+            {% for req in requirements %}
+              <a href="{% url 'case_new' project.pk req.pk %}">REQ-{{ req.pk|stringformat:"03d" }} · {{ req.title }}</a>
+            {% endfor %}
+          </div>
+        </details>
+      {% else %}
+        <a class="button" href="{% url 'backlog' project.pk %}">Open requirements</a>
+      {% endif %}
+    {% endif %}
+  </div>
+  <form class="filters" method="get">
+    <label class="search">
+      <svg class="icon"><use href="#search"/></svg>
+      <input type="search" name="q" value="{{ search }}" aria-label="Search" placeholder="{% if history %}Search tests, requirements or testers{% else %}Search tests or requirements{% endif %}">
+    </label>
+    <select name="req" aria-label="Filter by requirement">
+      <option value="">All requirements</option>
+      {% for req in requirements %}
+        <option value="{{ req.pk }}" {% if req.pk|stringformat:"s" == req_filter %}selected{% endif %}>REQ-{{ req.pk|stringformat:"03d" }} · {{ req.title }}</option>
+      {% endfor %}
+    </select>
+    <select name="status" aria-label="Filter by result">
+      <option value="">All results</option>
+      {% for value in statuses %}<option {% if value == status_filter %}selected{% endif %}>{{ value }}</option>{% endfor %}
+    </select>
+    <button><svg class="icon"><use href="#filter"/></svg>Filter</button>
+    {% if filtering %}<a href="{{ request.path }}">Clear</a>{% endif %}
+  </form>
+  <div data-live data-source="{% querystring fragment='1' %}" data-missing="{{ request.path }}">
+    {% include "tracker/_results.html" %}
+  </div>
+{% endblock %}

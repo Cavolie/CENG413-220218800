@@ -1,7 +1,7 @@
 from django.urls import path, re_path
 from django.views.generic import RedirectView
 
-from tracker import views
+from tracker import reports, views
 from tracker.deletions import record_delete
 
 urlpatterns = [
@@ -13,6 +13,8 @@ urlpatterns = [
     path("projects/<int:project_id>/archive/", views.archive, name="archive"),
     path("projects/<int:project_id>/delete/", views.project_delete, name="project_delete"),
     path("projects/<int:project_id>/board-fragment/", views.board_fragment, name="board_fragment"),
+    path("projects/<int:project_id>/cases/", reports.cases, name="cases"),
+    path("projects/<int:project_id>/history/", reports.run_history, name="run_history"),
     path("projects/<int:project_id>/requirements/", views.backlog, name="backlog"),
     path("projects/<int:project_id>/epics/new/", views.epic_form, name="epic_new"),
     path("projects/<int:project_id>/epics/<int:epic_id>/edit/", views.epic_form, name="epic_edit"),

@@ -25,16 +25,17 @@ To see startup errors, use `docker compose ps -a` and `docker compose logs --tai
 
 ## Project workflow
 
-- **All projects** lists active and archived projects. **Edit project** lets you rename or archive a project. An archived project is read-only until restored.
+- **All projects** lists active and archived projects. Open a project, then choose **⋯** in the top right and **Edit project** to rename or archive it. An archived project is read-only until restored.
 - **Requirements** contains prioritized epics, functional requirements, acceptance criteria and linked test cases. Use the title, epic and result filters to find a requirement.
-- **Test cases** contain the steps in order. You can edit their actions and expected results, reorder steps and copy a case. Editing the case starts a new revision and keeps earlier run records.
+- **Test cases** lists all cases in the project. Search by title or filter by requirement and the current result. Choose **New test case** and select its requirement. You can edit steps, change their order and copy a case. Editing the case starts a new revision and keeps earlier run records.
 - **Sprints** contains the sprint dates, state and selected requirements. **Manage sprint** changes its state and adds or removes requirements.
 - **Run test** records each step result and optional observation. One failed step fails the case. A failed case fails the requirement. Every linked case must pass for a requirement to be verified. Otherwise the requirement waits for tests.
-- **Sprint board** shows the current status of each requirement. Open **Run history** on a test case to compare earlier results with the latest run.
+- **Sprint board** lists requirements with failed ones first. Use the status filter to show only failed, waiting or verified requirements. The header shows the number of passing tests and the percentage of verified requirements. **Recent runs** shows the last three runs of linked tests. Click a run to open its saved steps.
+- **Run history** in the top menu lists runs across the project, newest first. Search by test, requirement or tester. Filter by requirement or result and expand a row to read the recorded steps, expected results and observations. A test case also has its own history.
 
 ### Deleting records
 
-In an active project, choose **Delete** next to a record. Review the name and related counts. **Cancel** keeps the data. Confirming deletion is permanent.
+In an active project, choose **Delete** next to a record or open its **⋯** menu on the sprint board or test case page. Review the name and related counts. **Cancel** keeps the data. Confirming deletion is permanent.
 
 | Record | Effect |
 | --- | --- |

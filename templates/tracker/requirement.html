@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ req.title }}{% endblock %}
 {% block content %}
-  {% include "tracker/_header.html" %}
   <div id="requirement-live" data-live aria-live="polite" data-source="?fragment=1" data-missing="{% url 'backlog' project.pk %}">
     {% include "tracker/_requirement_panel.html" %}
   </div>

@@ -56,6 +56,10 @@ def removal_details(project, kind, pk):
 def return_paths(request, project, kind, item):
     origin = request.GET.get("origin")
     if kind == "run":
+        if origin == "history":
+            filters = {k: request.GET[k] for k in ("q", "req", "status", "page") if request.GET.get(k)}
+            listing = reverse("run_history", args=[project.pk], query=filters)
+            return listing + f"#run-{item.pk}", listing
         history = reverse("case", args=[project.pk, item.case_id]) + "#history"
         return history, history
     if kind == "case":

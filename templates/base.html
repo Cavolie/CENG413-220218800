@@ -9,17 +9,65 @@
   <script defer src="{% static 'app.js' %}"></script>
 </head>
 <body>
+  {% include "tracker/_symbols.html" %}
   <a class="skip" href="#main">Skip to content</a>
-  <header class="site-header">
-    <nav class="shell top-nav" aria-label="Main navigation">
-      <a href="{% url 'projects' %}">All projects</a>
-    </nav>
-  </header>
-  <main class="shell" id="main" tabindex="-1">
-    {% for message in messages %}
-      <p class="notice" role="status" data-message="{{ message.tags }}">{{ message }}</p>
-    {% endfor %}
-    {% block content %}{% endblock %}
-  </main>
+  <div class="layout">
+    <header class="masthead">
+      <div class="top-bar">
+        <a class="brand" href="{% url 'projects' %}"><svg aria-hidden="true"><use href="#logo"/></svg>Test Tracker</a>
+        {% if project %}
+          <details class="more switcher">
+            <summary title="{{ project.name }}" aria-label="Switch project">
+              <span>{{ project.name }}</span><svg class="icon"><use href="#down"/></svg>
+            </summary>
+            <div class="menu">
+              <a href="{% url 'projects' %}"><svg class="icon"><use href="#projects"/></svg>All projects</a>
+              {% if recent_projects %}
+                <strong>Other projects</strong>
+                {% for item in recent_projects %}
+                  <a href="{% url 'board' item.pk %}">{{ item.name }}</a>
+                {% endfor %}
+              {% endif %}
+              <a href="{% url 'project_new' %}"><svg class="icon"><use href="#plus"/></svg>New project</a>
+            </div>
+          </details>
+          <nav class="nav-list" aria-label="Project navigation" id="project-nav">
+            <a href="{% url 'board' project.pk %}" {% if tab == 'board' %}aria-current="page"{% endif %}>Sprint board</a>
+            <a href="{% url 'backlog' project.pk %}" {% if tab == 'backlog' %}aria-current="page"{% endif %}>Requirements</a>
+            <a href="{% url 'cases' project.pk %}" {% if tab == 'cases' %}aria-current="page"{% endif %}>Test cases</a>
+            <a href="{% url 'sprints' project.pk %}" {% if tab == 'sprints' %}aria-current="page"{% endif %}>Sprints</a>
+            <a href="{% url 'run_history' project.pk %}" {% if tab == 'history' %}aria-current="page"{% endif %}>Run history</a>
+          </nav>
+        {% else %}
+          <a class="home-link" href="{% url 'projects' %}"><svg class="icon"><use href="#projects"/></svg>All projects</a>
+        {% endif %}
+        <div class="top-actions">
+          {% if project.archived %}<span class="pill">Archived</span>
+          {% elif project and not can_manage %}<span class="pill">Read-only project</span>
+          {% else %}<span class="live-status" hidden>Live updates</span>{% endif %}
+          {% if can_manage %}
+            <details class="more">
+              <summary aria-label="Project actions" title="Project actions"><svg class="icon"><use href="#dots"/></svg></summary>
+              <div class="menu">
+                {% if editable %}
+                  <a href="{% url 'project_edit' project.pk %}">Edit project</a>
+                {% else %}
+                  <form method="post" action="{% url 'archive' project.pk %}">{% csrf_token %}<button name="action" value="restore">Restore project</button></form>
+                {% endif %}
+                {% if tab == "board" %}<a class="danger" href="{% url 'project_delete' project.pk %}?origin=board">Delete project</a>{% endif %}
+              </div>
+            </details>
+          {% endif %}
+          {% if project %}<button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-controls="project-nav" aria-expanded="false"><svg class="icon"><use href="#panel"/></svg></button>{% endif %}
+        </div>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      {% for message in messages %}
+        <p class="notice" role="status" data-message="{{ message.tags }}">{{ message }}</p>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
 </body>
 </html>

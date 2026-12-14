@@ -1,12 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Sprints · {{ project.name }}{% endblock %}
 {% block content %}
-  {% include "tracker/_header.html" %}
-  <div class="section-head">
-    <h2>Sprints</h2>
+  <div class="section-head page-title">
+    <div><h1>Sprints</h1><p class="muted">Open a sprint to see its board or manage the assigned requirements.</p></div>
     {% if editable %}<a class="button primary" href="{% url 'sprint_new' project.pk %}">+ New sprint</a>{% endif %}
   </div>
-  <div class="rows">
+  <div class="rows panel">
     {% for s in items %}
       <div class="record">
         <div>
@@ -20,7 +19,7 @@
         <div class="actions">
           <span class="pill {{ s.state|lower }}">{{ s.state }}</span>
           {% if editable %}
-            <a href="{% url 'sprint_edit' project.pk s.pk %}">Manage</a>
+            <a class="button small" href="{% url 'sprint_edit' project.pk s.pk %}">Manage</a>
             <a class="button small danger" href="{% url 'sprint_delete' project.pk s.pk %}" aria-label="Delete sprint {{ s.name }}">Delete</a>
           {% endif %}
         </div>

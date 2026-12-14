@@ -1,42 +1,45 @@
 {% extends "base.html" %}
 {% block title %}Sprint board · {{ project.name }}{% endblock %}
 {% block content %}
-  {% include "tracker/_header.html" %}
-  {% if sprint %}
-    <div class="section-head">
-      <div>
-        <h2>{{ sprint.name }}</h2>
-        <p class="muted">{{ sprint.state }}{% if sprint.start_date %} · Starts {{ sprint.start_date|date:"d M Y" }}{% endif %}{% if sprint.end_date %} · Ends {{ sprint.end_date|date:"d M Y" }}{% endif %}</p>
-      </div>
-      <div class="actions">
-        {% if sprint_choices|length > 1 %}
-          <form method="get" class="actions">
-            <label for="which-sprint">Sprint</label>
-            <select id="which-sprint" name="sprint">
-              {% for s in sprint_choices %}
-                <option value="{{ s.pk }}" {% if s.pk == sprint.pk %}selected{% endif %}>{{ s.name }}</option>
-              {% endfor %}
-            </select>
-            <button>View</button>
-          </form>
-        {% endif %}
-        {% if editable %}
-          <a href="{% url 'sprint_edit' project.pk sprint.pk %}">Manage sprint</a>
-          <a class="button small danger" href="{% url 'sprint_delete' project.pk sprint.pk %}?origin=board">Delete sprint</a>
-        {% endif %}
-      </div>
+  <div class="section-head page-title">
+    <div>
+      <h1>Sprint board</h1>
+      {% if project.description %}<p class="muted">{{ project.description }}</p>{% endif %}
     </div>
-    <div id="board-live" data-live aria-live="polite" data-source="{% url 'board_fragment' project.pk %}?sprint={{ sprint.pk }}"
+    <div class="actions board-actions">
+      {% if sprint_choices|length > 1 %}
+        <form method="get" class="actions">
+          <select name="sprint" aria-label="Sprint">
+            {% for s in sprint_choices %}<option value="{{ s.pk }}" {% if s.pk == sprint.pk %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+          </select>
+          <button class="small">View</button>
+        </form>
+      {% endif %}
+      {% if editable %}
+        {% if sprint %}<a class="button" href="{% url 'sprint_edit' project.pk sprint.pk %}"><svg class="icon"><use href="#edit"/></svg>Manage sprint</a>{% endif %}
+        <a class="button primary" href="{% url 'sprint_new' project.pk %}"><svg class="icon"><use href="#plus"/></svg>New sprint</a>
+        {% if sprint %}
+          <details class="more">
+            <summary aria-label="Sprint actions" title="Sprint actions"><svg class="icon"><use href="#dots"/></svg></summary>
+            <div class="menu"><a class="danger" href="{% url 'sprint_delete' project.pk sprint.pk %}?origin=board">Delete sprint</a></div>
+          </details>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+  {% if sprint %}
+    <div id="board-live" data-live data-source="{% url 'board_fragment' project.pk %}?sprint={{ sprint.pk }}"
          data-missing="{% url 'board' project.pk %}">
       {% include "tracker/_board_cards.html" %}
     </div>
   {% else %}
-    <p>No sprints yet.</p>
-    {% if editable %}
-      <div class="actions">
-        <a href="{% url 'backlog' project.pk %}">Open requirements</a>
-        <a class="button primary" href="{% url 'sprint_new' project.pk %}">New sprint</a>
-      </div>
-    {% endif %}
+    <div class="panel welcome">
+      {% include "tracker/_empty_board.html" %}
+      <h2>No sprints yet.</h2>
+      {% if editable %}
+        <p>Add requirements to an epic, then select them when you create a sprint.</p>
+        <a class="button" href="{% url 'backlog' project.pk %}">Open requirements <svg class="icon"><use href="#arrow"/></svg></a>
+      {% endif %}
+    </div>
   {% endif %}
 {% endblock %}

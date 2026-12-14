@@ -1,87 +1,53 @@
 {% extends "base.html" %}
 {% block title %}{{ case.title }}{% endblock %}
 {% block content %}
-  {% include "tracker/_header.html" %}
-  <div class="crumb">
-    <a href="{% url 'requirement' project.pk req.pk %}">{{ req.title }}</a>
-    <span>/</span><span>Test case</span>
-  </div>
-  <div class="section-head">
+  <div class="crumb"><a href="{% url 'cases' project.pk %}">Test cases</a><svg class="icon"><use href="#right"/></svg><a href="{% url 'requirement' project.pk req.pk %}">{{ req.title }}</a></div>
+  <div class="section-head page-title">
     <div>
       <p class="overline">TC-{{ case.pk|stringformat:"03d" }} · Revision {{ case.revision }}</p>
-      <h2>{{ case.title }}</h2>
+      <h1>{{ case.title }}</h1>
     </div>
     {% if editable %}
       <div class="actions">
         <form method="post" action="{% url 'case_copy' project.pk case.pk %}">
           {% csrf_token %}
-          <button>Copy</button>
+          <button><svg class="icon"><use href="#copy"/></svg>Copy</button>
         </form>
         <a class="button" href="{% url 'case_edit' project.pk case.pk %}">Edit</a>
-        <a class="button danger" href="{% url 'case_delete' project.pk case.pk %}?origin=detail">Delete test case</a>
-        <a class="button primary" href="{% url 'run_case' project.pk case.pk %}">Run test</a>
+        <a class="button primary" href="{% url 'run_case' project.pk case.pk %}"><svg class="icon"><use href="#play"/></svg>Run test</a>
+        <details class="more">
+          <summary aria-label="Test case actions"><svg class="icon"><use href="#dots"/></svg></summary>
+          <div class="menu"><a class="danger" href="{% url 'case_delete' project.pk case.pk %}?origin=detail">Delete test case</a></div>
+        </details>
       </div>
     {% endif %}
   </div>
   <div class="detail-tags">
     <span>Test {% include "tracker/_status.html" with value=case.current_result %}</span>
     <span>Requirement {% include "tracker/_status.html" with value=req.status %}</span>
-    <span class="muted">{% include "tracker/_test_count.html" %}</span>
+    <a href="#history">Run history ({{ runs|length }})</a>
   </div>
   {% include "tracker/_sprint_links.html" %}
-  {% if case.preconditions %}
-    <div class="note">
-      <h3>Preconditions</h3>
-      <p>{{ case.preconditions|linebreaksbr }}</p>
-    </div>
-  {% endif %}
-  <section class="section">
-    <h3>Execution steps</h3>
+  <section class="panel step-panel">
+    <h2>Execution steps <span class="count">{{ case.steps.all|length }}</span></h2>
+    {% if case.preconditions %}<p class="preconditions"><strong>Preconditions</strong> · {{ case.preconditions|linebreaksbr }}</p>{% endif %}
     <ol class="steps-read">
       {% for step in case.steps.all %}
         <li>
+          <span class="index">{{ step.position }}</span>
           <strong>{{ step.action }}</strong>
-          <p><span class="muted">Expected</span> · {{ step.expected }}</p>
+          <span><small>Expected</small> {{ step.expected }}</span>
         </li>
       {% endfor %}
     </ol>
   </section>
   <section class="section" id="history">
     <div class="section-head">
-      <h2>Run history</h2>
-      <span class="muted">{{ runs|length }} run{{ runs|length|pluralize }}</span>
+      <h2><svg class="icon"><use href="#clock"/></svg>Run history <span class="count">{{ runs|length }}</span></h2>
+      <a href="{% url 'run_history' project.pk %}">All project runs <svg class="icon"><use href="#arrow"/></svg></a>
     </div>
-    <div class="rows">
-      {% for run in runs %}
-        <details class="run-row">
-          <summary>
-            <span class="run-info">
-              <strong>Run #{{ run.pk }}</strong>
-              <small>{{ run.recorded_at|date:"d M Y, H:i" }} · {{ run.tester }} · rev {{ run.revision }}</small>
-            </span>
-            {% include "tracker/_status.html" with value=run.result %}
-          </summary>
-          <div class="history-steps">
-            <strong>{{ run.case_title }}</strong>
-            {% for step in run.results.all %}
-              <div class="history-step">
-                <b>{{ step.position }}.</b>
-                <div>
-                  {{ step.action }}
-                  <small>Expected · {{ step.expected }}</small>
-                  {% if step.note %}<small>Observed · {{ step.note }}</small>{% endif %}
-                </div>
-                {% include "tracker/_status.html" with value=step.result %}
-              </div>
-            {% endfor %}
-            {% if editable %}
-              <a class="button small danger" href="{% url 'run_delete' project.pk run.pk %}">Delete run #{{ run.pk }}</a>
-            {% endif %}
-          </div>
-        </details>
-      {% empty %}
-        <p class="empty">No runs recorded for this case yet.</p>
-      {% endfor %}
+    <div class="panel">
+      {% include "tracker/_runs.html" %}
     </div>
   </section>
 {% endblock %}

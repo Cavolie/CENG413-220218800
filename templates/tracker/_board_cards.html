@@ -1,24 +1,85 @@
-<div class="coverage">
-  <span>{{ verified }} of {{ total }} requirements verified</span>
-  {% if total %}<progress value="{{ verified }}" max="{{ total }}" aria-label="Requirements verified">{{ percent }}%</progress>{% endif %}
-</div>
+<section class="sprint-summary" aria-label="Sprint summary">
+  <div class="sprint-info">
+    <div class="actions">
+      <h2>{{ sprint.name }}</h2>
+      <span class="pill {{ sprint.state|lower }}">{{ sprint.state }}</span>
+    </div>
+    {% if sprint.start_date or sprint.end_date %}
+      <div class="period"><svg class="icon"><use href="#calendar"/></svg>
+        {% if sprint.start_date %}{{ sprint.start_date|date:"d M Y" }}{% endif %}{% if sprint.end_date %}{% if sprint.start_date %} – {% else %}Ends {% endif %}{{ sprint.end_date|date:"d M Y" }}{% endif %}
+      </div>
+    {% endif %}
+  </div>
+  <div class="metric"><strong>{{ total }}</strong><small>Requirement{{ total|pluralize }}</small></div>
+  <div class="metric"><strong>{{ passed }} <span>/ {{ tests }}</span></strong><small>Tests passed</small></div>
+  <div class="coverage" aria-live="polite">
+    <div class="ring">
+      <svg aria-hidden="true" viewBox="0 0 80 80" fill="none" stroke-width="7">
+        <circle cx="40" cy="40" r="35" stroke="#ffffff30"/>
+        {% if percent %}<circle cx="40" cy="40" r="35" stroke="#a6f3c9" pathLength="100" stroke-dasharray="{{ percent }} 100" stroke-linecap="round" transform="rotate(-90 40 40)"/>{% endif %}
+      </svg>
+      <strong>{{ percent }}%</strong>
+    </div>
+    <span>{{ verified }} of {{ total }} requirement{{ total|pluralize }} verified</span>
+  </div>
+</section>
 <div class="board-grid">
-  {% for state, rows in groups.items %}
-    <section class="lane {{ state|slugify }}" aria-label="{{ state }}">
-      <h3>{{ state }} <span class="count">({{ rows|length }})</span></h3>
-      {% if rows %}
-        <ul>
-          {% for req in rows %}
-            <li>
-              <a href="{% url 'requirement' project.pk req.pk %}">{{ req.title }}</a>
-              <small>{{ req.epic.title }} · {{ req.priority }} priority</small>
-              <small>{% include "tracker/_test_count.html" %}</small>
-            </li>
-          {% endfor %}
-        </ul>
-      {% else %}
-        <p class="muted">No requirements</p>
-      {% endif %}
-    </section>
-  {% endfor %}
+  <section class="panel sprint-list">
+    <div class="section-head">
+      <h2>Requirements <span class="count">{{ total }}</span></h2>
+      <label class="board-filter" hidden>
+        <svg class="icon"><use href="#filter"/></svg>
+        <select aria-label="Filter by status" data-board-filter>
+          <option value="">All statuses</option>
+          {% for state in groups %}<option>{{ state }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    {% if total %}
+      {% for state, rows in groups.items %}
+        {% if rows %}
+          <section class="lane {{ state|slugify }}" aria-label="{{ state }}">
+            {% for req in rows %}
+              <div class="sprint-row">
+                <div class="row-name">
+                  <div class="row-meta">
+                    <span class="code">REQ-{{ req.pk|stringformat:"03d" }}</span>
+                    <span class="priority {{ req.priority|lower }}">{{ req.priority }}</span>
+                  </div>
+                  <a href="{% url 'requirement' project.pk req.pk %}">{{ req.title }}</a>
+                  <small>{{ req.epic.title }}</small>
+                </div>
+                <div class="row-result">
+                  {% include "tracker/_status.html" with value=state %}
+                  <small>{% include "tracker/_test_count.html" %}</small>
+                </div>
+                <svg class="icon"><use href="#right"/></svg>
+              </div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endfor %}
+      <p class="empty no-matches" hidden>No requirements match this status.</p>
+    {% else %}
+      <p class="empty">This sprint is empty.{% if editable %} <a href="{% url 'sprint_edit' project.pk sprint.pk %}">Select requirements</a> to add them to the board.{% endif %}</p>
+    {% endif %}
+  </section>
+  <section class="panel recent-runs">
+    <div class="section-head">
+      <h2><svg class="icon"><use href="#clock"/></svg>Recent runs</h2>
+      <a href="{% url 'run_history' project.pk %}">View history <svg class="icon"><use href="#arrow"/></svg></a>
+    </div>
+    {% for run in recent_runs %}
+      <a class="recent-run {{ run.result|lower }}" href="{% url 'case' project.pk run.case_id %}#run-{{ run.pk }}">
+        <span class="run-dot"><svg class="icon"><use href="{% if run.result == 'Passed' %}#check{% else %}#cross{% endif %}"/></svg></span>
+        <span class="run-content">
+          <span class="run-stamp"><b>{{ run.result }}</b><time datetime="{{ run.recorded_at|date:'c' }}">{{ run.recorded_at|date:"d M, H:i" }}</time></span>
+          <strong>{{ run.case_title }}</strong>
+          <small>TC-{{ run.case_id|stringformat:"03d" }} · {{ run.tester }}</small>
+        </span>
+      </a>
+    {% empty %}
+      <p class="empty">Run a test linked to this sprint to see its result here.</p>
+    {% endfor %}
+  </section>
 </div>

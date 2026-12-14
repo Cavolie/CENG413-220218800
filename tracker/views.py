@@ -29,6 +29,9 @@ def project_for(request, project_id, *, editing=False, allow_archived=False):
 
 def page(request, template, project=None, *, status=200, **context):
     can_manage = project is not None and can_manage_project(project, request.user)
+    if project and not template.startswith("_"):
+        recent = visible_projects(request.user).filter(archived=False).exclude(pk=project.pk)
+        context["recent_projects"] = recent.only("name").order_by("-created_at")[:8]
     return render(request, "tracker/" + template, {
         "project": project, "can_manage": can_manage, "editable": can_manage and not project.archived,
         **context,
@@ -41,11 +44,16 @@ def form_page(request, title, form, cancel, project=None, **context):
 
 def projects(request):
     archived = request.GET.get("view") == "archived"
-    items = (visible_projects(request.user).filter(archived=archived).select_related("owner")
-             .annotate(req_count=Count("epics__requirements", distinct=True), sprint_count=Count("sprints", distinct=True))
+    visible = visible_projects(request.user)
+    items = (visible.filter(archived=archived).select_related("owner")
+             .annotate(req_count=Count("epics__requirements", distinct=True),
+                       case_count=Count("epics__requirements__cases", distinct=True),
+                       sprint_count=Count("sprints", distinct=True))
              .order_by("-created_at"))
     rows = [(item, can_manage_project(item, request.user)) for item in items]
-    return page(request, "projects.html", rows=rows, archived=archived)
+    return page(request, "projects.html", rows=rows, archived=archived, tab="projects",
+                active_count=visible.filter(archived=False).count() if archived else len(rows),
+                archive_count=len(rows) if archived else visible.filter(archived=True).count())
 
 
 @require_http_methods(["GET", "POST"])
@@ -105,14 +113,23 @@ def board_data(project, selected):
             raise Http404
     else:
         sprint = next((s for s in choices if s.state == Sprint.State.ACTIVE), choices[0] if choices else None)
-    groups = {WAITING: [], FAILED: [], VERIFIED: []}
+    groups = {FAILED: [], WAITING: [], VERIFIED: []}
+    tests = 0
+    passed = 0
+    recent_runs = []
     if sprint:
         for req in requirements_with_results(project).filter(sprints=sprint):
             groups[req.status].append(req)
+            tests += len(req.cases.all())
+            passed += req.passed_count
+        recent_runs = (TestRun.objects.filter(case__requirement__epic__project=project,
+                                             case__requirement__sprints=sprint)
+                       .select_related("case").order_by("-pk")[:3])
     total = sum(len(rows) for rows in groups.values())
     verified = len(groups[VERIFIED])
     return {
         "sprint": sprint, "sprint_choices": choices, "groups": groups,
+        "tests": tests, "passed": passed, "recent_runs": recent_runs,
         "total": total, "verified": verified, "percent": round(100 * verified / total) if total else 0,
     }
 
@@ -158,7 +175,7 @@ def epic_form(request, project_id, epic_id=None):
         form.save()
         return redirect("backlog", project.pk)
     return form_page(request, "Edit epic" if epic_id else "New epic", form,
-                     reverse("backlog", args=[project.pk]), project, delete_kind="epic")
+                     reverse("backlog", args=[project.pk]), project, tab="backlog", delete_kind="epic")
 
 
 @require_http_methods(["GET", "POST"])
@@ -174,7 +191,7 @@ def requirement_form(request, project_id, req_id=None):
         return redirect("requirement", project.pk, saved.pk)
     cancel = reverse("requirement", args=[project.pk, req.pk]) if req else reverse("backlog", args=[project.pk])
     return form_page(request, "Edit requirement" if req else "New requirement", form, cancel, project,
-                     delete_kind="requirement")
+                     tab="backlog", delete_kind="requirement")
 
 
 @never_cache
@@ -200,7 +217,7 @@ def sprint_form(request, project_id, sprint_id=None):
         saved = form.save()
         return redirect(reverse("board", args=[project.pk]) + f"?sprint={saved.pk}")
     return form_page(request, "Manage sprint" if sprint_id else "New sprint", form,
-                     reverse("sprints", args=[project.pk]), project, delete_kind="sprint")
+                     reverse("sprints", args=[project.pk]), project, tab="sprints", delete_kind="sprint")
 
 
 def case_for(project, case_id):
@@ -233,7 +250,7 @@ def case_form(request, project_id, req_id=None, case_id=None):
             set_steps(case, rows)
             messages.success(request, "Test case saved.", extra_tags="board-updated")
         return redirect("case", project.pk, case.pk)
-    return page(request, "case_form.html", project, form=form, steps=steps, req=req, case=case,
+    return page(request, "case_form.html", project, tab="cases", form=form, steps=steps, req=req, case=case,
                 status=409 if stale else 200, stale=stale, existing=bool(case_id))
 
 
@@ -242,7 +259,7 @@ def case_detail(request, project_id, case_id):
     case = case_for(project, case_id)
     req = get_object_or_404(requirements_with_results(project), pk=case.requirement_id)
     runs = case.runs.prefetch_related("results").all()
-    return page(request, "case.html", project, tab="backlog", case=case, req=req, runs=runs)
+    return page(request, "case.html", project, tab="cases", case=case, req=req, runs=runs)
 
 
 @require_POST
@@ -289,5 +306,6 @@ def run_case(request, project_id, case_id):
             record_run(case, steps, answers, tester or "Manual run", submission)
             messages.success(request, "Run recorded.", extra_tags="board-updated")
             return redirect(reverse("case", args=[project.pk, case.pk]) + "#history")
-    return page(request, "run.html", project, case=case, rows=zip(steps, answers), error=error,
+    return page(request, "run.html", project, tab="cases", case=case, rows=zip(steps, answers),
+                error=error,
                 status=code, stale=code == 409, submission=submission, tester=tester)

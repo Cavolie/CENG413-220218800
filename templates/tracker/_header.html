@@ -1,31 +1,6 @@
-<div class="section-head">
+<div class="section-head page-title">
   <div>
-    <h1>{{ project.name }}</h1>
-    {% if project.description %}<p class="muted">{{ project.description }}</p>{% endif %}
+    <h1>{{ heading }}</h1>
+    {% if description %}<p class="muted">{{ description }}</p>{% endif %}
   </div>
-  {% if can_manage %}
-    <div class="actions">
-      {% if editable %}
-        <a class="button" href="{% url 'project_edit' project.pk %}">Edit project</a>
-      {% else %}
-        <form method="post" action="{% url 'archive' project.pk %}" class="actions">
-          {% csrf_token %}
-          <span>Archived</span>
-          <button name="action" value="restore">Restore project</button>
-        </form>
-      {% endif %}
-      {% if tab == "board" %}
-        <a class="button danger" href="{% url 'project_delete' project.pk %}?origin=board">Delete project</a>
-      {% endif %}
-    </div>
-  {% elif project.archived %}
-    <span class="muted">Archived</span>
-  {% else %}
-    <span class="muted">Read-only project</span>
-  {% endif %}
 </div>
-<nav class="tabs" aria-label="Project sections">
-  <a href="{% url 'board' project.pk %}" {% if tab == 'board' %}aria-current="page"{% endif %}>Sprint board</a>
-  <a href="{% url 'backlog' project.pk %}" {% if tab == 'backlog' %}aria-current="page"{% endif %}>Requirements</a>
-  <a href="{% url 'sprints' project.pk %}" {% if tab == 'sprints' %}aria-current="page"{% endif %}>Sprints</a>
-</nav>
