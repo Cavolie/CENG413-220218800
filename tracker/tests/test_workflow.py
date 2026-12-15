@@ -20,6 +20,8 @@ def step_form(actions, **fields):
 class WorkflowTests(DjangoTestCase):
     @classmethod
     def setUpTestData(cls):
+        # These workflows build their own isolated project and check global record counts.
+        Project.objects.filter(name="Order Management").delete()
         cls.project = Project.objects.create(name="Order Management", public=True)
         epic = cls.project.epics.create(title="Orders", priority="High")
         cls.req = epic.requirements.create(title="Calculate the order total",
@@ -418,7 +420,39 @@ class WorkflowTests(DjangoTestCase):
 
 
 class WorkspaceTests(DjangoTestCase):
-    def test_fresh_database_starts_empty_and_opening_the_list_never_creates_a_project(self):
+    def test_first_install_has_three_cases_and_one_verified_requirement(self):
+        project = Project.objects.get()
+        self.assertEqual(project.name, "Order Management")
+        self.assertContains(self.client.get(reverse("projects")), project.name)
+        sprint = project.sprints.get()
+        self.assertEqual(sprint.state, Sprint.State.ACTIVE)
+        self.assertEqual(sprint.requirements.count(), 3)
+        cases = TestCase.objects.with_result().order_by("pk")
+        self.assertEqual([(case.title, case.current_result) for case in cases], [
+            ("Two items at 100 TL", PASSED),
+            ("Save a valid address", NOT_RUN),
+            ("Apply a 10% discount", FAILED),
+        ])
+        board = self.client.get(reverse("board", args=[project.pk]))
+        self.assertEqual([board.context[k] for k in ("total", "tests", "passed", "percent")], [3, 3, 1, 33])
+        self.assertEqual([req.status for req in requirements_with_results(project)], [VERIFIED, WAITING, FAILED])
+
+    def test_order_history_includes_original_step_results_and_retry(self):
+        history = self.client.get(reverse("run_history", args=[Project.objects.get().pk]))
+        runs = list(history.context["items"])
+        self.assertEqual([(run.case_title, run.result) for run in runs], [
+            ("Two items at 100 TL", PASSED),
+            ("Apply a 10% discount", FAILED),
+            ("Two items at 100 TL", FAILED),
+        ])
+        self.assertEqual([run.results.count() for run in runs], [3, 2, 3])
+        self.assertContains(history, "Expected 200 TL, displayed 100 TL.")
+        self.assertContains(history, "Displayed 200 TL.")
+        self.assertContains(history, "The total stayed at 200 TL after applying the discount.")
+
+    def test_deleting_order_management_keeps_the_workspace_empty_on_reload(self):
+        url = reverse("project_delete", args=[Project.objects.get().pk])
+        self.assertRedirects(self.client.post(url, {"confirm": "delete"}), reverse("projects"))
         self.assertFalse(Project.objects.exists())
         for view in ("active", "archived"):
             response = self.client.get(reverse("projects"), {"view": view})

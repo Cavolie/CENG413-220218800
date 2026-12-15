@@ -1,6 +1,20 @@
 # CENG413 · Requirements, Sprints and Tests
 
-A shared workspace for tracking requirements, planning sprints and recording manual test results. A new database starts with an empty project list. Choose **New project** to start.
+A shared workspace for tracking requirements, planning sprints and recording manual test results.
+
+## Order Management
+
+Open **Order Management → Sprint board** to see Sprint 1. One of three requirements is verified (33%).
+
+| Test case | Latest result | Requirement status |
+| --- | --- | --- |
+| Two items at 100 TL | Passed | Verified |
+| Save a valid address | Not run | Waiting for tests |
+| Apply a 10% discount | Failed | Failed |
+
+**Run history** contains three records. The cart first showed 100 TL instead of 200 TL, then passed on the next attempt. The discount left the total at 200 TL instead of 180 TL. The address test is ready to run.
+
+The database migration loads these records once if the workspace has no projects. It leaves existing projects untouched. Restarting the app preserves edits and deletions. Use **New project** to start a separate project.
 
 ## Run on Windows
 
