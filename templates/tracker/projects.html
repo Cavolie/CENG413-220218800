@@ -11,11 +11,24 @@
   </nav>
   {% if rows %}
     <div class="project-grid">
-      {% for item, can_delete in rows %}
+      {% for item, can_manage in rows %}
         <article class="panel project-card">
           <div class="section-head">
             <span class="tile"><svg class="icon"><use href="#folder"/></svg></span>
-            {% if can_delete %}<a class="danger small" href="{% url 'project_delete' item.pk %}" aria-label="Delete {{ item.name }}">Delete</a>{% endif %}
+            {% if can_manage %}
+              <div class="actions">
+                <form method="post" action="{% url 'archive' item.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="origin" value="projects">
+                  {% if archived %}
+                    <button class="button small" name="action" value="restore" aria-label="Restore {{ item.name }}">Restore</button>
+                  {% else %}
+                    <button class="button small" name="action" value="archive" aria-label="Archive {{ item.name }}">Archive</button>
+                  {% endif %}
+                </form>
+                <a class="button danger small" href="{% url 'project_delete' item.pk %}" aria-label="Delete {{ item.name }}">Delete</a>
+              </div>
+            {% endif %}
           </div>
           <h2><a href="{% url 'board' item.pk %}">{{ item.name }}</a></h2>
           <p class="muted">{% if item.description %}{{ item.description|truncatechars:140 }}{% else %}Created {{ item.created_at|date:"d M Y" }}{% endif %}</p>

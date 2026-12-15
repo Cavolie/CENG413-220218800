@@ -209,6 +209,8 @@ class WorkflowTests(DjangoTestCase):
         self.assertNotContains(self.client.get(reverse("projects")), self.project.name)
         self.project.public = True
         self.project.save()
+        self.assertNotContains(self.client.get(reverse("projects")), self.url("archive"))
+        self.assertEqual(self.client.post(self.url("archive"), {"origin": "projects", "action": "archive"}).status_code, 403)
         self.assertNotContains(self.client.get(self.url("board")), self.url("project_delete"))
         self.assertEqual(self.client.post(self.url("project_delete"), {"confirm": "delete"}).status_code, 403)
         self.assertEqual(self.client.post(self.url("case_copy", self.case.pk)).status_code, 403)
@@ -216,11 +218,35 @@ class WorkflowTests(DjangoTestCase):
         self.client.force_login(self.project.owner)
         self.assertEqual(self.client.get(self.url("project_edit")).status_code, 200)
 
+    def test_archive_and_restore_from_project_cards(self):
+        active = reverse("projects")
+        archived = active + "?view=archived"
+        endpoint = self.url("archive")
+        other = Project.objects.create(name="Another project", public=True)
+        self.client.post(self.url("run_case", self.case.pk), self.payload([PASSED] * 3))
+        home = self.client.get(active)
+        self.assertContains(home, f'aria-label="Archive {self.project.name}"')
+        self.assertContains(home, f'action="{endpoint}"')
+        self.assertContains(home, 'name="origin" value="projects"')
+        self.assertEqual(Client(enforce_csrf_checks=True).post(
+            endpoint, {"origin": "projects", "action": "archive"}).status_code, 403)
+        moved = self.client.post(endpoint, {"origin": "projects", "action": "archive"}, follow=True)
+        self.assertRedirects(moved, archived)
+        self.assertContains(moved, f'aria-label="Restore {self.project.name}"')
+        self.assertNotContains(moved, other.name)
+        self.assertNotContains(self.client.get(active), self.project.name)
+        restored = self.client.post(endpoint, {"origin": "projects", "action": "restore"}, follow=True)
+        self.assertRedirects(restored, active)
+        self.assertContains(restored, f'aria-label="Archive {self.project.name}"')
+        self.assertContains(restored, other.name)
+        self.assertNotContains(self.client.get(archived), self.project.name)
+        self.assertEqual(self.case.runs.get().result, PASSED)
+
     def test_archive_and_restore_gate_even_direct_urls(self):
-        self.client.post(self.url("archive"), {"action": "archive"})
+        self.assertRedirects(self.client.post(self.url("archive"), {"action": "archive"}), self.url("board"))
         self.assertEqual(self.client.post(self.url("run_case", self.case.pk), self.payload([PASSED] * 3)).status_code, 403)
         self.assertContains(self.client.get(reverse("projects") + "?view=archived"), self.project.name)
-        self.client.post(self.url("archive"), {"action": "restore"})
+        self.assertRedirects(self.client.post(self.url("archive"), {"action": "restore"}), self.url("board"))
         self.assertEqual(self.client.get(self.url("run_case", self.case.pk)).status_code, 200)
 
     def test_confirmed_delete_only_removes_the_selected_project(self):

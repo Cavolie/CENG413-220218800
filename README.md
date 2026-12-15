@@ -39,7 +39,7 @@ To see startup errors, use `docker compose ps -a` and `docker compose logs --tai
 
 ## Project workflow
 
-- **All projects** lists active and archived projects. Open a project, then choose **⋯** in the top right and **Edit project** to rename or archive it. An archived project is read-only until restored.
+- In **All projects**, choose **Archive** next to **Delete** on a project card. The **Archived** tab opens with the project and its history intact. Choose **Restore** on the card to move it back to **Active**. Archived projects are read-only. To rename an active project, open it and choose **⋯ → Edit project**.
 - **Requirements** contains prioritized epics, functional requirements, acceptance criteria and linked test cases. Use the title, epic and result filters to find a requirement.
 - **Test cases** lists all cases in the project. Search by title or filter by requirement and the current result. Choose **New test case** and select its requirement. You can edit steps, change their order and copy a case. Editing the case starts a new revision and keeps earlier run records.
 - **Sprints** contains the sprint dates, state and selected requirements. **Manage sprint** changes its state and adds or removes requirements.

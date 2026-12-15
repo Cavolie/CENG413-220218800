@@ -78,6 +78,10 @@ def archive(request, project_id):
         return HttpResponseBadRequest("Choose archive or restore.")
     project.archived = action == "archive"
     project.save(update_fields=["archived"])
+    if request.POST.get("origin") == "projects":
+        destination = "Archived" if project.archived else "Active"
+        messages.success(request, f'Project "{project.name}" moved to {destination}.')
+        return redirect(reverse("projects") + ("?view=archived" if project.archived else ""))
     return redirect("board", project.pk)
 
 
