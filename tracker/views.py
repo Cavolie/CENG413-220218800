@@ -131,10 +131,12 @@ def board_data(project, selected):
                        .select_related("case").order_by("-pk")[:3])
     total = sum(len(rows) for rows in groups.values())
     verified = len(groups[VERIFIED])
+    # Add half a percentage point before integer division so 12.5% rounds to 13%.
+    percent = (200 * verified + total) // (2 * total) if total else 0
     return {
         "sprint": sprint, "sprint_choices": choices, "groups": groups,
         "tests": tests, "passed": passed, "recent_runs": recent_runs,
-        "total": total, "verified": verified, "percent": round(100 * verified / total) if total else 0,
+        "total": total, "verified": verified, "percent": percent,
     }
 
 

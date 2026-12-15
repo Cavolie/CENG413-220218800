@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.test import Client, TestCase as DjangoTestCase
 from django.urls import reverse
 
+from tracker.execution import record_run
 from tracker.models import Epic, Project, Requirement, Sprint, Step, StepResult, TestCase, TestRun
 from tracker.queries import requirements_with_results
 from tracker.status import FAILED, NOT_RUN, PASSED, VERIFIED, WAITING
@@ -119,6 +120,25 @@ class WorkflowTests(DjangoTestCase):
             self.assertIn(self.req, self.client.get(self.url("board_fragment")).context["groups"][expected])
         self.assertEqual(copied.runs.count(), 2)
         self.assertEqual(self.case.runs.count(), 1)
+
+    def test_board_rounds_half_percentages_up(self):
+        # Eight requirements give exact half-percent ties at 1, 3, 5 and 7 verified.
+        cases = [self.case]
+        for number in range(2, 9):
+            req = self.req.epic.requirements.create(title=f"Check {number}", acceptance="OK")
+            self.sprint.requirements.add(req)
+            case = req.cases.create(title=req.title)
+            case.steps.create(position=1, action="Check the result", expected="OK")
+            cases.append(case)
+
+        expected = [13, 25, 38, 50, 63, 75, 88, 100]
+        for case, percent in zip(cases, expected, strict=True):
+            steps = list(case.steps.all())
+            record_run(case, steps, [(PASSED, "")] * len(steps), "QA", uuid4())
+            with self.subTest(expected_percent=percent):
+                board = self.client.get(self.url("board_fragment"))
+                self.assertEqual(board.context["percent"], percent)
+                self.assertContains(board, f"{percent}%")
 
     def test_resubmission_is_idempotent(self):
         data = self.payload([PASSED] * 3)
